@@ -1,26 +1,38 @@
-# Student AI (S2S Bridge)
+<h1 align="center">S2S Bridge · Student AI</h1>
+
+<p align="center">CV skill normalization with FastAPI</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#try-the-demo">Demo</a> ·
+  <a href="#endpoints">API reference</a> ·
+  <a href="#tests">Tests</a>
+</p>
 
 Student AI normalizes skills extracted from a student’s CV. It matches names and aliases to catalog IDs, groups mentions of the same skill, and preserves their evidence. Unknown or ambiguous names appear in `unmatched`.
 
-For example, `JS` and `JavaScript` resolve to `TEST-SKILL-001`. If each mention has a different evidence snippet, the response contains one skill with both snippets.
+| Extracted mention | Catalog match | Evidence kept |
+| --- | --- | --- |
+| `JS` | `TEST-SKILL-001` · JavaScript | Built a JS dashboard |
+| `JavaScript` | `TEST-SKILL-001` · JavaScript | Used JavaScript in APIs |
 
-## Run locally
+Both mentions appear in the response as **one skill with two evidence snippets**.
+
+## Quick start
 
 From the project root, use the active Python virtual environment:
 
 ```powershell
 python -m pip install -r requirements.txt
-```
-
-To run the demo with all three endpoints:
-
-```powershell
 python -m uvicorn app.demo_api:app --reload --port 8001
 ```
 
 Open [Swagger UI for the demo](http://127.0.0.1:8001/docs).
 
-To run the base service with `/health` and `/normalize`:
+<details>
+<summary>Run the base service on port 8000</summary>
+
+The base service exposes `/health` and `/normalize`.
 
 ```powershell
 python -m uvicorn app.main:app --reload --port 8000
@@ -28,15 +40,7 @@ python -m uvicorn app.main:app --reload --port 8000
 
 Open [Swagger UI for the base service](http://127.0.0.1:8000/docs). If you need to customize local settings, copy `.env.example` to `.env`.
 
-## Endpoints
-
-| Endpoint | Behavior |
-|---|---|
-| `GET /health` | Reports service health. |
-| `POST /normalize` | Accepts extracted skill names and evidence. Returns normalized skills, unmatched names, and extraction status. The current response sets `verified` to `false`. |
-| `POST /analyze-student` | Accepts a student profile ID, CV version ID, and CV URL. In the demo, the version ID selects a predefined extraction result. The response includes verification status for each skill. |
-
-A successful extraction may return an empty skills list. A failed extraction must include an error reason. The backend can distinguish these cases by reading `extraction_status`.
+</details>
 
 ## Try the demo
 
@@ -59,6 +63,16 @@ The demo validates the URL format and uses the selected sample as its data sourc
 | `demo-failed` | Extraction returns `failed` with the reason `unreadable_cv`. |
 | `demo-weak` | JavaScript appears with `verification_status: insufficient_evidence` and `verified_score: null`. |
 | `demo-mixed` | JavaScript returns `insufficient_evidence` and Machine Learning returns `not_checked` in the same response. Both scores are `null`. |
+
+## Endpoints
+
+| Endpoint | Behavior |
+|---|---|
+| `GET /health` | Reports service health. |
+| `POST /normalize` | Accepts extracted skill names and evidence. Returns normalized skills, unmatched names, and extraction status. The current response sets `verified` to `false`. |
+| `POST /analyze-student` | Accepts a student profile ID, CV version ID, and CV URL. In the demo, the version ID selects a predefined extraction result. The response includes verification status for each skill. |
+
+A successful extraction may return an empty skills list. A failed extraction must include an error reason. The backend can distinguish these cases by reading `extraction_status`.
 
 ## Tests
 
