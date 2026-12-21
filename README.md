@@ -1,6 +1,7 @@
-<h1 align="center">S2S Bridge · Student AI</h1>
+<p align="center"><strong>S2S Bridge</strong></p>
+<h1 align="center">Student AI</h1>
 
-<p align="center">CV skill normalization with FastAPI</p>
+<p align="center"><em>CV skill normalization with FastAPI</em></p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
@@ -9,7 +10,7 @@
   <a href="#tests">Tests</a>
 </p>
 
-Student AI normalizes skills extracted from a student’s CV. It matches names and aliases to catalog IDs, groups mentions of the same skill, and preserves their evidence. Unknown or ambiguous names appear in `unmatched`.
+**Student AI** normalizes skills extracted from a student’s CV. It matches names and aliases to catalog IDs, groups mentions of the same skill, and preserves their evidence. Unknown or ambiguous names appear in `unmatched`.
 
 | Extracted mention | Catalog match | Evidence kept |
 | --- | --- | --- |
