@@ -18,7 +18,11 @@ def health():
 
 @router.post("/normalize", response_model=NormalizationResult, dependencies=[Depends(require_service_key)])
 def normalize(payload: ExtractionOutput, normalizer: SkillNormalizer = Depends(get_normalizer)):
-    return analyze(payload, normalizer)
+    try:
+        extraction = adapt_extraction(payload.model_dump())
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid extraction state")
+    return analyze(extraction, normalizer)
 
 class IntegrationRequest(BaseModel):
     analysis_id: UUID
