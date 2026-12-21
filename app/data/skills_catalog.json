@@ -31,7 +31,11 @@
         "machine-learning"
       ],
       "ambiguous_aliases": [],
-      "description": "A field of artificial intelligence that learns patterns from data using statistical algorithms for prediction, classification, regression and generalization to new observations."
+      "description": "A field of artificial intelligence that learns patterns from data using statistical algorithms for prediction, classification, regression and generalization to new observations.",
+      "semantic_descriptions": [
+        "Learning patterns from training data to make predictions or decisions using statistical models.",
+        "Supervised learning uses labeled examples to train classifiers that predict categories for previously unseen data."
+      ]
     },
     {
       "skill_id": "TEST-SKILL-004",
