@@ -1,0 +1,29 @@
+{
+  "_note": "Mock catalog. IDs are TEST identifiers, not real ESCO URIs. Field names are proposed; to be agreed with Rawan and Salma.",
+  "skills": [
+    {
+      "skill_id": "TEST-SKILL-001",
+      "name": "JavaScript",
+      "aliases": ["JS", "Javascript", "ECMAScript"],
+      "ambiguous_aliases": []
+    },
+    {
+      "skill_id": "TEST-SKILL-002",
+      "name": "Python",
+      "aliases": ["Python3", "Py"],
+      "ambiguous_aliases": []
+    },
+    {
+      "skill_id": "TEST-SKILL-003",
+      "name": "Machine Learning",
+      "aliases": ["ML"],
+      "ambiguous_aliases": []
+    },
+    {
+      "skill_id": "TEST-SKILL-004",
+      "name": "R",
+      "aliases": [],
+      "ambiguous_aliases": ["R"]
+    }
+  ]
+}
