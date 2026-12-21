@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, HttpUrl
 
 from app.api.routes import get_normalizer
+from app.api.security import require_service_key
 from app.main import create_app
 from app.schemas.student import ExtractionOutput, ExtractionStatus
 from app.services.pipeline import analyze
@@ -79,7 +80,7 @@ def demo_extraction(version: str) -> ExtractionOutput:
     )
 
 
-@app.post("/analyze-student", response_model=AnalysisResponse, tags=["Demo"])
+@app.post("/analyze-student", response_model=AnalysisResponse, tags=["Demo"], dependencies=[Depends(require_service_key)])
 def analyze_student(request: AnalysisRequest, normalizer=Depends(get_normalizer)):
     extraction = demo_extraction(request.cv_version_id)
     result = analyze(extraction, normalizer)
