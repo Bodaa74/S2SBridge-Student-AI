@@ -1,7 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import create_app
+from app.config import Settings
 from app.schemas.student import ExtractionOutput
 from app.services.pipeline import analyze
 from app.services.skill_normalizer import SkillNormalizer
@@ -81,7 +82,7 @@ def test_case_and_spacing_are_cleaned(normalizer):
 
 
 def test_api_health_and_normalize():
-    client = TestClient(app)
+    client = TestClient(create_app(Settings(app_env="test", service_api_key="x" * 32, semantic_enabled=False, catalog_path=CATALOG)), headers={"X-Service-Key": "x" * 32})
     assert client.get("/health").json()["status"] == "ok"
     r = client.post("/normalize", json=FIXTURE_INPUT)
     assert r.status_code == 200
