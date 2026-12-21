@@ -1,4 +1,4 @@
-"""Exact + alias skill normalization (semantic matching comes later)."""
+"""Exact, alias and optional semantic skill normalization."""
 import json
 import re
 from pathlib import Path
@@ -18,7 +18,12 @@ def clean(text: str) -> str:
 
 
 class SkillNormalizer:
-    def __init__(self, catalog_path: str):
+    def __init__(self, catalog_path: str, semantic: bool = False, threshold: float = 0.55, margin: float = 0.10):
+        self.semantic = semantic
+        self.threshold = threshold
+        self.margin = margin
+        self._model = None
+        self._vectors = None
         data = json.loads(Path(catalog_path).read_text(encoding="utf-8"))
         self.by_id: Dict[str, dict] = {}
         self.exact: Dict[str, str] = {}
@@ -38,7 +43,30 @@ class SkillNormalizer:
             return None  # never force a guess; stays unmatched
         if key in self.exact:
             return self.exact[key]
-        return self.alias.get(key)
+        if key in self.alias:
+            return self.alias[key]
+        if not self.semantic or len(key.split()) < 2:
+            return None
+        return self._semantic_match(key)
+
+    def _semantic_match(self, key: str) -> Optional[str]:
+        from sentence_transformers import SentenceTransformer
+        if self._model is None:
+            self._model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+            self._ids = [sid for sid, skill in self.by_id.items() if clean(skill['name']) not in self.ambiguous]
+            if self._ids:
+                self._vectors = self._model.encode([self.by_id[sid]['name'] + '. ' + self.by_id[sid].get('description', '') for sid in self._ids], normalize_embeddings=True)
+        if not self._ids:
+            return None
+        query = self._model.encode(key, normalize_embeddings=True)
+        scores = self._vectors @ query
+        ranked = sorted(range(len(scores)), key=lambda i: float(scores[i]), reverse=True)
+        best = ranked[0]
+        if float(scores[best]) < self.threshold:
+            return None
+        if len(ranked) > 1 and float(scores[best] - scores[ranked[1]]) < self.margin:
+            return None
+        return self._ids[best]
 
     def normalize(self, skills: List[ExtractedSkill]) -> NormalizationResult:
         grouped: Dict[str, List[str]] = {}
