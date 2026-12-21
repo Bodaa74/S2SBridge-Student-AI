@@ -29,13 +29,39 @@ class SkillNormalizer:
         self.exact: Dict[str, str] = {}
         self.alias: Dict[str, str] = {}
         self.ambiguous: set = set()
+        if not isinstance(data, dict) or not isinstance(data.get("skills"), list):
+            raise ValueError("Catalog must contain a skills list")
+        claims = {}
         for s in data["skills"]:
-            self.by_id[s["skill_id"]] = s
-            self.exact[clean(s["name"])] = s["skill_id"]
-            for a in s.get("aliases", []):
-                self.alias[clean(a)] = s["skill_id"]
-            for a in s.get("ambiguous_aliases", []):
-                self.ambiguous.add(clean(a))
+            if not isinstance(s, dict):
+                raise ValueError("Each skill must be an object")
+            for field in ("skill_id", "name"):
+                if not isinstance(s.get(field), str) or not s[field].strip():
+                    raise ValueError(f"Invalid skill {field}")
+            sid = s["skill_id"]
+            if sid in self.by_id:
+                if self.by_id[sid] == s:
+                    continue
+                raise ValueError(f"Conflicting duplicate skill ID: {sid}")
+            for field in ("aliases", "ambiguous_aliases", "semantic_descriptions"):
+                values = s.get(field, [])
+                if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
+                    raise ValueError(f"Invalid {field} for {sid}")
+            if not isinstance(s.get("description", ""), str):
+                raise ValueError(f"Invalid description for {sid}")
+            self.by_id[sid] = s
+            key = clean(s["name"])
+            self.exact[key] = sid
+            claims.setdefault(key, set()).add(sid)
+            for alias in s.get("aliases", []):
+                key = clean(alias)
+                self.alias[key] = sid
+                claims.setdefault(key, set()).add(sid)
+            self.ambiguous.update(clean(a) for a in s.get("ambiguous_aliases", []))
+        self.ambiguous.update(key for key, ids in claims.items() if len(ids) > 1)
+        for key in self.ambiguous:
+            self.exact.pop(key, None)
+            self.alias.pop(key, None)
 
     def match(self, name: str) -> Optional[str]:
         key = clean(name)
