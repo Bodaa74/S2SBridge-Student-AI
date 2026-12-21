@@ -52,21 +52,33 @@ class SkillNormalizer:
     def _semantic_match(self, key: str) -> Optional[str]:
         from sentence_transformers import SentenceTransformer
         if self._model is None:
-            self._model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
-            self._ids = [sid for sid, skill in self.by_id.items() if clean(skill['name']) not in self.ambiguous]
-            if self._ids:
-                self._vectors = self._model.encode([self.by_id[sid]['name'] + '. ' + self.by_id[sid].get('description', '') for sid in self._ids], normalize_embeddings=True)
+            ids, texts = [], []
+            for sid, skill in self.by_id.items():
+                if clean(skill["name"]) in self.ambiguous:
+                    continue
+                descriptions = [skill.get("description", "")] + skill.get("semantic_descriptions", [])
+                for description in dict.fromkeys(descriptions):
+                    ids.append(sid)
+                    texts.append(skill["name"] + ". " + description)
+            if not ids:
+                return None
+            model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+            vectors = model.encode(texts, normalize_embeddings=True)
+            self._ids, self._vectors, self._model = ids, vectors, model
         if not self._ids:
             return None
         query = self._model.encode(key, normalize_embeddings=True)
         scores = self._vectors @ query
-        ranked = sorted(range(len(scores)), key=lambda i: float(scores[i]), reverse=True)
-        best = ranked[0]
-        if float(scores[best]) < self.threshold:
+        by_skill = {}
+        for sid, score in zip(self._ids, scores):
+            by_skill[sid] = max(by_skill.get(sid, -1.0), float(score))
+        ranked = sorted(by_skill.items(), key=lambda item: item[1], reverse=True)
+        best, score = ranked[0]
+        if score < self.threshold:
             return None
-        if len(ranked) > 1 and float(scores[best] - scores[ranked[1]]) < self.margin:
+        if len(ranked) > 1 and score - ranked[1][1] < self.margin:
             return None
-        return self._ids[best]
+        return best
 
     def normalize(self, skills: List[ExtractedSkill]) -> NormalizationResult:
         grouped: Dict[str, List[str]] = {}
