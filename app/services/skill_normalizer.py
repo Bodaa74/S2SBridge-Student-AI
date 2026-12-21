@@ -1,5 +1,8 @@
 """Exact, alias and optional semantic skill normalization."""
+import hashlib
 import json
+import os
+import tempfile
 import re
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -18,7 +21,8 @@ def clean(text: str) -> str:
 
 
 class SkillNormalizer:
-    def __init__(self, catalog_path: str, semantic: bool = False, threshold: float = 0.55, margin: float = 0.10):
+    def __init__(self, catalog_path: str, semantic: bool = False, threshold: float = 0.55, margin: float = 0.10, cache_dir: Optional[str] = None):
+        self.cache_dir = Path(cache_dir) if cache_dir else None
         self.semantic = semantic
         self.threshold = threshold
         self.margin = margin
@@ -89,7 +93,7 @@ class SkillNormalizer:
             if not ids:
                 return None
             model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-            vectors = model.encode(texts, normalize_embeddings=True)
+            vectors = self._catalog_vectors(model, ids, texts)
             self._ids, self._vectors, self._model = ids, vectors, model
         if not self._ids:
             return None
@@ -105,6 +109,39 @@ class SkillNormalizer:
         if len(ranked) > 1 and score - ranked[1][1] < self.margin:
             return None
         return best
+
+    def _catalog_vectors(self, model, ids, texts):
+        import numpy as np
+        if self.cache_dir is None:
+            return model.encode(texts, normalize_embeddings=True)
+        key = hashlib.sha256(json.dumps(
+            ["all-MiniLM-L6-v2", "normalized-v1", ids, texts],
+            ensure_ascii=False
+        ).encode("utf-8")).hexdigest()
+        path = self.cache_dir / (key + ".npy")
+        try:
+            vectors = np.load(path, allow_pickle=False)
+            if (vectors.shape == (len(texts), model.get_sentence_embedding_dimension())
+                    and np.issubdtype(vectors.dtype, np.floating)
+                    and np.isfinite(vectors).all()
+                    and np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-4)):
+                return vectors
+        except (OSError, ValueError, EOFError):
+            pass
+        vectors = model.encode(texts, normalize_embeddings=True)
+        temporary = None
+        try:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=self.cache_dir, delete=False) as handle:
+                temporary = Path(handle.name)
+                np.save(handle, vectors, allow_pickle=False)
+            os.replace(temporary, path)
+        except OSError:
+            pass
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        return vectors
 
     def normalize(self, skills: List[ExtractedSkill]) -> NormalizationResult:
         grouped: Dict[str, List[str]] = {}
