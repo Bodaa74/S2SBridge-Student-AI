@@ -85,6 +85,29 @@ On 21 December 2026, all five demo scenarios were exercised manually in Swagger.
 
 ## Integration status
 
-Exact and alias matching are implemented. The catalog in `app/data/skills_catalog.json` uses test IDs. CV extraction and verification outcomes in the demo use predefined samples. API field names are provisional.
+Exact, alias and optional semantic matching are implemented. The catalog in `app/data/skills_catalog.json` uses test IDs. CV extraction and verification outcomes in the demo use predefined samples. API field names are provisional.
 
-The next integration steps are to connect Omar’s extraction output and Rawan’s skills catalog, map catalog IDs to backend skill IDs, and confirm that the .NET backend saves the result to the correct student profile. ESCO integration and semantic matching are planned.
+The next integration steps are to connect Omar’s extraction output and Rawan’s skills catalog, map catalog IDs to backend skill IDs, and confirm that the .NET backend saves the result to the correct student profile. ESCO integration remains pending; optional semantic matching is implemented.
+
+
+## Integration preparation (v0.2)
+
+See [provisional API contract](docs/API_CONTRACT.md). The new POST /v1/analyze-student accepts structured extraction rather than fetching CV URLs. The existing demo remains a mock. The backend must deduplicate persistence by analysis_id and enforce student ownership.
+
+Settings in .env.example control semantic matching, threshold, margin and optional embedding cache. Semantic matching defaults off; 0.55 is the default threshold, while 0.45 was used in calibration. Set a random SERVICE_API_KEY outside source control; non-development/test environments require at least 32 characters. Send X-Service-Key on analysis endpoints. Deploy behind HTTPS with restricted network access. Do not log student payloads or secrets.
+
+### Evaluation baseline
+
+- 15 existing tests passed locally before integration changes.
+- Calibration: 26/26 synthetic cases.
+- Holdout: 16/20; precision 100%, recall 50%, F1 66.67%.
+- Four-skill demo catalog; these are not production accuracy figures.
+
+Run:
+```powershell
+python -m pytest -q
+python -m scripts.evaluate_matching
+python -m scripts.evaluate_holdout --cache-dir .cache/embeddings
+```
+
+New integration tests cover authentication, repeated requests, evidence grouping, invalid input and failed extraction. Their execution must be verified after pulling these changes. Real extraction, ESCO, source-level evidence verification and .NET persistence remain pending.
