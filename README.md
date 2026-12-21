@@ -71,6 +71,7 @@ The demo validates the URL format and uses the selected sample as its data sourc
 |---|---|
 | `GET /health` | Reports service health. |
 | `POST /normalize` | Accepts extracted skill names and evidence. Returns normalized skills, unmatched names, and extraction status. The current response sets `verified` to `false`. |
+| `POST /v1/analyze-student` | Base service: accepts structured extraction and echoes analysis, student profile and CV version identifiers. |
 | `POST /analyze-student` | Accepts a student profile ID, CV version ID, and CV URL. In the demo, the version ID selects a predefined extraction result. The response includes verification status for each skill. |
 
 A successful extraction may return an empty skills list. A failed extraction must include an error reason. The backend can distinguish these cases by reading `extraction_status`.
@@ -116,4 +117,140 @@ New integration tests cover authentication, repeated requests, evidence grouping
 
 Six scenarios passed locally in Swagger: successful normalization, failed extraction with redacted error, empty extraction, invalid UUID (422), repeated identical requests (200), and authentication (missing/wrong key 401, correct key 200). These tests use the demo catalog and structured mock extraction, not real CV extraction or backend persistence.
 
-The API now documents 401, 422 and 500 with a string `detail` field. A new OpenAPI regression test is included; rerun pytest after pulling. See [integration handoff](docs/INTEGRATION_HANDOFF.md).
+The API now documents 401, 422 and 500 with a string `detail` field. The OpenAPI regression test passed. See [integration handoff](docs/INTEGRATION_HANDOFF.md).
+
+## Sprint 02 — current verified milestone
+
+**Standalone Student AI service prepared for integration (22 December 2026).** Real end-to-end integration is pending.
+
+| Check | Latest observed result |
+| --- | --- |
+| Automated tests, temporary service key enabled | 21/21 passed in 2.11 s |
+| Automated tests, temporary key removed (development) | 21/21 passed in 1.89 s |
+| Manual API scenarios | 6/6 passed |
+| Authentication | Missing/wrong key: 401; correct key: 200 |
+| Calibration (synthetic) | 26/26 |
+| Exploratory holdout (synthetic) | 16/20; precision 100%, recall 50%, F1 66.67% |
+
+Two legacy API tests initially returned 401 when a runtime key remained in the shell (19 passed, 2 failed). They now use explicit test settings and a test-only key; the full suite passed with a runtime key enabled. Runtime authentication was not weakened.
+
+### Project structure
+
+```text
+app/
+  main.py                     # FastAPI application factory
+  demo_api.py                 # Mock CV analysis endpoint
+  config.py                   # Environment settings
+  api/
+    routes.py                 # Health, normalization, integration contract
+    security.py               # Service key authentication
+  schemas/student.py          # Pydantic data models
+  services/
+    pipeline.py               # Analysis orchestration
+    extraction_adapter.py     # Structured extraction validation
+    skill_normalizer.py       # Exact, alias and optional semantic matching
+  data/skills_catalog.json    # Demo catalog
+scripts/
+  evaluate_matching.py
+  evaluate_holdout.py
+tests/
+  test_normalization.py
+  test_demo_analysis.py
+  test_catalog_validation.py
+  test_embedding_cache.py
+  test_integration_contract.py
+docs/
+  API_CONTRACT.md
+  INTEGRATION_HANDOFF.md
+.github/workflows/student-ai-tests.yml
+.env.example
+requirements.txt
+DECISIONS.md
+README.md
+```
+
+### Current Student AI architecture
+
+```mermaid
+flowchart TD
+    A[Swagger / local client] --> B[FastAPI]
+    B --> C{Endpoint}
+    C -->|Demo| D[Mock CV extraction]
+    C -->|v1 integration| E[Structured extraction adapter]
+    D --> F[Analysis pipeline]
+    E --> F
+    F -->|Success| G[Exact and alias matching]
+    K[Demo catalog] --> G
+    G --> H[Optional semantic matching]
+    H --> I[Group skills and evidence]
+    I --> J[JSON skills and unmatched]
+    F -->|Failed extraction| L[JSON failed status]
+```
+
+Semantic matching uses normalized 384-dimensional all-MiniLM-L6-v2 embeddings and cosine similarity. Ambiguous aliases are rejected, and semantic acceptance requires a threshold and a margin over the next distinct skill. The optional cache stores catalog embeddings and invalidates when catalog texts or IDs change. Semantic matching is disabled by default.
+
+### Target system architecture
+
+```mermaid
+flowchart LR
+    S[Swagger / local client] --> A[FastAPI Student AI]
+    F[Student frontend] -.-> B[.NET Backend]
+    B -.-> A
+    A -.-> B
+    B -.-> D[(SQL Server)]
+    B -.-> F
+```
+
+Solid line: locally exercised service. Dashed lines: planned real integration. A local .NET demo client was exercised earlier; production backend persistence has not been verified.
+
+### Student skills class diagram (conceptual)
+
+```mermaid
+classDiagram
+    class ExtractionOutput
+    class ExtractedSkill {
+        +str name
+        +str evidence
+    }
+    class SkillNormalizer
+    class NormalizationResult
+    class NormalizedSkill {
+        +str skill_id
+        +str name
+        +List evidence
+        +bool verified
+    }
+    ExtractionOutput "1" *-- "0..*" ExtractedSkill
+    SkillNormalizer ..> ExtractedSkill
+    SkillNormalizer ..> NormalizationResult
+    NormalizationResult "1" *-- "0..*" NormalizedSkill
+    class StudentProfile {
+        +Guid Id
+        +Guid UserId
+    }
+    class StudentSkill {
+        +Guid StudentProfileId
+        +Guid SkillId
+        +bool IsVerified
+        +decimal ProficiencyScore
+    }
+    class Skill {
+        +Guid Id
+        +string SkillName
+        +string EscoUri
+    }
+    StudentProfile "1" -- "0..*" StudentSkill
+    Skill "1" -- "0..*" StudentSkill
+```
+
+Backend classes are a conceptual integration view, not a verified current backend schema. ESCO URI is optional; catalog-to-backend ID mapping and the distinction between unassessed proficiency and zero remain open. Interview scoring is outside this sprint.
+
+### Remaining integration gates
+
+- Omar: real CV extraction and agreed evidence source references.
+- Rawan: versioned ESCO catalog, stable IDs and aliases.
+- Backend: authentication over HTTPS, ownership checks, ID mapping, transactional persistence and retry deduplication.
+- AI: fresh labeled evaluation after catalog integration; current holdout recall is 50%.
+- Team: end-to-end acceptance and deployment hardening.
+
+See [API contract](docs/API_CONTRACT.md) and [team handoff](docs/INTEGRATION_HANDOFF.md).
