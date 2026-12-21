@@ -13,7 +13,7 @@ app = create_app()
 
 VerificationStatus = Literal["not_checked", "insufficient_evidence"]
 
-# Demo results keyed by (CV version, catalog skill ID).
+# Mock verification outcomes for specific CV versions and skills.
 DEMO_VERIFICATION: dict[tuple[str, str], VerificationStatus] = {
     ("demo-weak", "TEST-SKILL-001"): "insufficient_evidence",
     ("demo-mixed", "TEST-SKILL-001"): "insufficient_evidence",
@@ -28,6 +28,7 @@ class AnalysisRequest(BaseModel):
 
 class AnalysisSkill(BaseModel):
     catalog_skill_id: str
+    esco_uri: str | None = None
     name: str
     evidence: list[str]
     verification_status: VerificationStatus
@@ -90,6 +91,7 @@ def analyze_student(request: AnalysisRequest, normalizer=Depends(get_normalizer)
         skills=[
             AnalysisSkill(
                 catalog_skill_id=skill.skill_id,
+                esco_uri=normalizer.by_id[skill.skill_id].get("esco_uri"),
                 name=skill.name,
                 evidence=skill.evidence,
                 verification_status=DEMO_VERIFICATION.get(

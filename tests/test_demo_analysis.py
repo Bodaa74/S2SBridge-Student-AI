@@ -31,3 +31,6 @@ def test_demo_mixed_returns_verification_per_skill():
     assert machine_learning["name"] == "Machine Learning"
     assert machine_learning["verification_status"] == "not_checked"
     assert machine_learning["verified_score"] is None
+    
+    assert javascript["esco_uri"] == "http://data.europa.eu/esco/skill/3cd569a2-4f88-4c1e-9995-8dce8c5e51a7"
+    assert machine_learning["esco_uri"] is None
