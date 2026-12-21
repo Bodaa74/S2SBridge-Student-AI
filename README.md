@@ -33,7 +33,7 @@ Open [Swagger UI for the demo](http://127.0.0.1:8001/docs).
 <details>
 <summary>Run the base service on port 8000</summary>
 
-The base service exposes `/health` and `/normalize`.
+The base service exposes `/health`, `/normalize` and `/v1/analyze-student`.
 
 ```powershell
 python -m uvicorn app.main:app --reload --port 8000
@@ -110,4 +110,10 @@ python -m scripts.evaluate_matching
 python -m scripts.evaluate_holdout --cache-dir .cache/embeddings
 ```
 
-New integration tests cover authentication, repeated requests, evidence grouping, invalid input and failed extraction. Their execution must be verified after pulling these changes. Real extraction, ESCO, source-level evidence verification and .NET persistence remain pending.
+New integration tests cover authentication, repeated requests, evidence grouping, invalid input and failed extraction. The user verified 20/20 tests locally in 2.08 seconds before the OpenAPI documentation regression test was added. Real extraction, ESCO, source-level evidence verification and .NET persistence remain pending.
+
+### Manual integration verification
+
+Six scenarios passed locally in Swagger: successful normalization, failed extraction with redacted error, empty extraction, invalid UUID (422), repeated identical requests (200), and authentication (missing/wrong key 401, correct key 200). These tests use the demo catalog and structured mock extraction, not real CV extraction or backend persistence.
+
+The API now documents 401, 422 and 500 with a string `detail` field. A new OpenAPI regression test is included; rerun pytest after pulling. See [integration handoff](docs/INTEGRATION_HANDOFF.md).
