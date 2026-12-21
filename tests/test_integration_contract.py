@@ -45,3 +45,13 @@ def test_invalid_request(client):
 def test_production_requires_key():
     with pytest.raises(ValueError):
         Settings(app_env="production", service_api_key=None)
+
+
+def test_openapi_error_contract(client):
+    spec = client.get("/openapi.json").json()
+    for path in ("/normalize", "/v1/analyze-student"):
+        responses = spec["paths"][path]["post"]["responses"]
+        for code in ("401", "422", "500"):
+            schema = responses[code]["content"]["application/json"]["schema"]
+            assert schema["$ref"].endswith("/ErrorResponse")
+    assert spec["components"]["schemas"]["ErrorResponse"]["properties"]["detail"]["type"] == "string"
