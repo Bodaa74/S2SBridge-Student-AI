@@ -1,16 +1,21 @@
 from fastapi.testclient import TestClient
 
 from app.demo_api import app
+from app.config import Settings
+from app.services.skill_normalizer import SkillNormalizer
 
 
-def test_demo_mixed_returns_verification_per_skill():
+def test_demo_mixed_returns_verification_per_skill(monkeypatch):
+    settings = Settings(app_env="test", service_api_key="x" * 32, semantic_enabled=False, catalog_path="app/data/skills_catalog.json")
+    monkeypatch.setattr(app.state, "settings", settings)
+    monkeypatch.setattr(app.state, "normalizer", SkillNormalizer(settings.catalog_path))
     payload = {
         "student_profile_id": "a21de756-18e4-4cad-a409-1c85c03d0377",
         "cv_version_id": "demo-mixed",
         "cv_url": "https://files.example.test/demo",
     }
 
-    with TestClient(app) as client:
+    with TestClient(app, headers={"X-Service-Key": "x" * 32}) as client:
         response = client.post("/analyze-student", json=payload)
 
     assert response.status_code == 200
