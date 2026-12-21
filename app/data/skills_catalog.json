@@ -10,7 +10,8 @@
         "Javascript",
         "ECMAScript"
       ],
-      "ambiguous_aliases": []
+      "ambiguous_aliases": [],
+      "description": "A programming language for interactive web pages, client-side web development, browser behavior and server-side applications."
     },
     {
       "skill_id": "TEST-SKILL-002",
@@ -19,7 +20,8 @@
         "Python3",
         "Py"
       ],
-      "ambiguous_aliases": []
+      "ambiguous_aliases": [],
+      "description": "A general-purpose programming language used for automation, scripting, data analysis and software development."
     },
     {
       "skill_id": "TEST-SKILL-003",
@@ -29,7 +31,7 @@
         "machine-learning"
       ],
       "ambiguous_aliases": [],
-      "description": "Learning patterns from training data to make predictions or decisions using statistical models."
+      "description": "A field of artificial intelligence that learns patterns from data using statistical algorithms for prediction, classification, regression and generalization to new observations."
     },
     {
       "skill_id": "TEST-SKILL-004",
