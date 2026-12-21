@@ -18,7 +18,7 @@ CASES = [
 
 
 def main():
-    normalizer = SkillNormalizer(str(CATALOG), semantic=True)
+    normalizer = SkillNormalizer(str(CATALOG), semantic=True, threshold=0.45)
     passed = 0
     for category, text, expected in CASES:
         actual = normalizer.match(text)
