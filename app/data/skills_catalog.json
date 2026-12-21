@@ -5,26 +5,39 @@
       "skill_id": "TEST-SKILL-001",
       "name": "JavaScript",
       "esco_uri": "http://data.europa.eu/esco/skill/3cd569a2-4f88-4c1e-9995-8dce8c5e51a7",
-      "aliases": ["JS", "Javascript", "ECMAScript"],
+      "aliases": [
+        "JS",
+        "Javascript",
+        "ECMAScript"
+      ],
       "ambiguous_aliases": []
     },
     {
       "skill_id": "TEST-SKILL-002",
       "name": "Python",
-      "aliases": ["Python3", "Py"],
+      "aliases": [
+        "Python3",
+        "Py"
+      ],
       "ambiguous_aliases": []
     },
     {
       "skill_id": "TEST-SKILL-003",
       "name": "Machine Learning",
-      "aliases": ["ML", "machine-learning"],
-      "ambiguous_aliases": []
+      "aliases": [
+        "ML",
+        "machine-learning"
+      ],
+      "ambiguous_aliases": [],
+      "description": "Learning patterns from training data to make predictions or decisions using statistical models."
     },
     {
       "skill_id": "TEST-SKILL-004",
       "name": "R",
       "aliases": [],
-      "ambiguous_aliases": ["R"]
+      "ambiguous_aliases": [
+        "R"
+      ]
     }
   ]
 }
